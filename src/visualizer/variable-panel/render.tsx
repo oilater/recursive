@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { itemAt } from "@/shared/lib/array";
 import { didChange } from "./diff";
 import * as styles from "./variable-panel.css";
@@ -16,6 +17,33 @@ export function isFunctionMarker(v: unknown): v is FunctionMarker {
     !Array.isArray(v) &&
     (v as { __kind?: unknown }).__kind === "function"
   );
+}
+
+export interface MapMarker {
+  __kind: "map";
+  entries: [unknown, unknown][];
+}
+
+export interface SetMarker {
+  __kind: "set";
+  items: unknown[];
+}
+
+function hasKind(v: unknown, kind: string): boolean {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    (v as { __kind?: unknown }).__kind === kind
+  );
+}
+
+export function isMapMarker(v: unknown): v is MapMarker {
+  return hasKind(v, "map") && Array.isArray((v as MapMarker).entries);
+}
+
+export function isSetMarker(v: unknown): v is SetMarker {
+  return hasKind(v, "set") && Array.isArray((v as SetMarker).items);
 }
 
 function spanClassFor(changed: boolean): string {
@@ -122,6 +150,61 @@ function FunctionCard({ value, changed }: FunctionCardProps) {
   );
 }
 
+interface CollectionCardProps {
+  label: string;
+  size: number;
+  changed: boolean;
+  children: ReactNode;
+}
+
+function CollectionCard({ label, size, changed, children }: CollectionCardProps) {
+  return (
+    <div className={changed ? styles.collectionCardHighlighted : styles.collectionCard}>
+      <div className={styles.collectionCardHeader}>
+        <span className={styles.collectionLabel}>{label}</span>
+        <span className={styles.collectionSize}>{size}</span>
+      </div>
+      {size > 0 && <div className={styles.collectionCardBody}>{children}</div>}
+    </div>
+  );
+}
+
+interface MapCardProps {
+  value: MapMarker;
+  changed: boolean;
+}
+
+function MapCard({ value, changed }: MapCardProps) {
+  return (
+    <CollectionCard label="map" size={value.entries.length} changed={changed}>
+      {value.entries.map(([key, val], i) => (
+        <div key={i} className={styles.collectionRow}>
+          <Value value={key} changed={false} />
+          <span className={styles.collectionArrow}>→</span>
+          <Value value={val} changed={false} />
+        </div>
+      ))}
+    </CollectionCard>
+  );
+}
+
+interface SetCardProps {
+  value: SetMarker;
+  changed: boolean;
+}
+
+function SetCard({ value, changed }: SetCardProps) {
+  return (
+    <CollectionCard label="set" size={value.items.length} changed={changed}>
+      {value.items.map((item, i) => (
+        <div key={i} className={styles.collectionRow}>
+          <Value value={item} changed={false} />
+        </div>
+      ))}
+    </CollectionCard>
+  );
+}
+
 interface ArrayValueProps {
   value: unknown[];
   prevValue: unknown;
@@ -178,6 +261,8 @@ interface ValueProps {
 
 export function Value({ value, changed, prevValue }: ValueProps) {
   if (isFunctionMarker(value)) return <FunctionCard value={value} changed={changed} />;
+  if (isMapMarker(value)) return <MapCard value={value} changed={changed} />;
+  if (isSetMarker(value)) return <SetCard value={value} changed={changed} />;
   if (Array.isArray(value)) return <ArrayValue value={value} prevValue={prevValue} changed={changed} />;
   if (typeof value === "boolean") return <BooleanValue value={value} changed={changed} />;
   if (typeof value === "object" && value !== null) return <ObjectValue value={value} changed={changed} />;

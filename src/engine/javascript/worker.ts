@@ -76,6 +76,17 @@ self.onmessage = (e: MessageEvent<JsWorkerInboundMessage>) => {
       }
       if (typeof val !== "object") return val;
       if (Array.isArray(val)) return val.map(deepClone);
+      // Map/Set have no enumerable props, so the JSON fallback below would flatten
+      // them to `{}`. Emit tagged, JSON-safe markers the variable panel can render.
+      if (val instanceof Map) {
+        return {
+          __kind: "map",
+          entries: Array.from(val, ([k, v]) => [deepClone(k), deepClone(v)]),
+        };
+      }
+      if (val instanceof Set) {
+        return { __kind: "set", items: Array.from(val, (item) => deepClone(item)) };
+      }
       try {
         return JSON.parse(JSON.stringify(val));
       } catch (_) {

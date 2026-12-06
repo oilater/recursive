@@ -294,3 +294,57 @@ export const functionVarName = style({
   fontFamily: vars.font.mono,
   minWidth: "50px",
 });
+
+export const collectionCard = style({
+  display: "inline-flex",
+  flexDirection: "column",
+  borderRadius: vars.radius.sm,
+  border: `1px solid #2dd4bf`,
+  backgroundColor: "rgba(45, 212, 191, 0.08)",
+  overflow: "hidden",
+  minWidth: "120px",
+});
+export const collectionCardHighlighted = style([
+  collectionCard,
+  {
+    outline: "1.5px solid #fbbf24",
+    outlineOffset: "1px",
+    borderRadius: "6px",
+  },
+]);
+
+export const collectionCardHeader = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space.xs,
+  padding: `${vars.space.xs} ${vars.space.sm}`,
+  backgroundColor: "rgba(45, 212, 191, 0.12)",
+});
+export const collectionLabel = style({
+  fontSize: vars.fontSize.xs,
+  fontFamily: vars.font.mono,
+  color: "#2dd4bf",
+  textTransform: "uppercase",
+  letterSpacing: "0.04em",
+  fontWeight: 600,
+});
+export const collectionSize = style({
+  fontSize: vars.fontSize.xs,
+  fontFamily: vars.font.mono,
+  color: vars.color.textMuted,
+});
+export const collectionCardBody = style({
+  padding: `${vars.space.xs} ${vars.space.sm}`,
+  borderTop: `1px solid rgba(45, 212, 191, 0.3)`,
+});
+export const collectionRow = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space.sm,
+  padding: `2px 0`,
+});
+export const collectionArrow = style({
+  fontSize: vars.fontSize.sm,
+  color: vars.color.textMuted,
+  fontFamily: vars.font.mono,
+});
