@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { itemAt } from "@/shared/lib/array";
 import { didChange } from "./diff";
 import * as styles from "./variable-panel.css";
@@ -18,6 +19,33 @@ export function isFunctionMarker(v: unknown): v is FunctionMarker {
   );
 }
 
+export interface MapMarker {
+  __kind: "map";
+  entries: [unknown, unknown][];
+}
+
+export interface SetMarker {
+  __kind: "set";
+  items: unknown[];
+}
+
+function hasKind(v: unknown, kind: string): boolean {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    (v as { __kind?: unknown }).__kind === kind
+  );
+}
+
+export function isMapMarker(v: unknown): v is MapMarker {
+  return hasKind(v, "map") && Array.isArray((v as MapMarker).entries);
+}
+
+export function isSetMarker(v: unknown): v is SetMarker {
+  return hasKind(v, "set") && Array.isArray((v as SetMarker).items);
+}
+
 function spanClassFor(changed: boolean): string {
   return changed ? styles.varValueHighlighted : styles.varValue;
 }
@@ -29,6 +57,8 @@ interface GridCellProps {
 
 function GridCell({ cellValue, prevCell }: GridCellProps) {
   const changed = didChange(prevCell, cellValue);
+  if (isMapMarker(cellValue) || isSetMarker(cellValue))
+    return <Value value={cellValue} changed={changed} prevValue={prevCell} />;
   return (
     <span className={changed ? styles.cellChanged : styles.cell}>
       {String(cellValue)}
@@ -122,6 +152,75 @@ function FunctionCard({ value, changed }: FunctionCardProps) {
   );
 }
 
+interface CollectionCardProps {
+  label: string;
+  size: number;
+  changed: boolean;
+  children: ReactNode;
+}
+
+function CollectionCard({ label, size, changed, children }: CollectionCardProps) {
+  return (
+    <div className={changed ? styles.collectionCardHighlighted : styles.collectionCard}>
+      <div className={styles.collectionCardHeader}>
+        <span className={styles.collectionLabel}>{label}</span>
+        <span className={styles.collectionSize}>{size}</span>
+      </div>
+      {size > 0 && <div className={styles.collectionCardBody}>{children}</div>}
+    </div>
+  );
+}
+
+interface MapCardProps {
+  value: MapMarker;
+  prevValue: unknown;
+  changed: boolean;
+}
+
+function MapCard({ value, prevValue, changed }: MapCardProps) {
+  const prevEntries = isMapMarker(prevValue)
+    ? new Map(prevValue.entries.map(([key, val]) => [JSON.stringify(key), val]))
+    : undefined;
+  return (
+    <CollectionCard label="map" size={value.entries.length} changed={changed}>
+      {value.entries.map(([key, val], i) => {
+        const prevVal = prevEntries ? prevEntries.get(JSON.stringify(key)) : val;
+        return (
+          <div key={i} className={styles.collectionRow}>
+            <Value value={key} changed={false} />
+            <span className={styles.collectionArrow}>→</span>
+            <Value value={val} changed={didChange(prevVal, val)} prevValue={prevVal} />
+          </div>
+        );
+      })}
+    </CollectionCard>
+  );
+}
+
+interface SetCardProps {
+  value: SetMarker;
+  prevValue: unknown;
+  changed: boolean;
+}
+
+function SetCard({ value, prevValue, changed }: SetCardProps) {
+  const prevItems = isSetMarker(prevValue)
+    ? new Set(prevValue.items.map((item) => JSON.stringify(item)))
+    : undefined;
+  return (
+    <CollectionCard label="set" size={value.items.length} changed={changed}>
+      {value.items.map((item, i) => {
+        const added = prevItems !== undefined && !prevItems.has(JSON.stringify(item));
+        return (
+          <div key={i} className={styles.collectionRow}>
+            <Value value={item} changed={added} prevValue={added ? undefined : item} />
+          </div>
+        );
+      })}
+    </CollectionCard>
+  );
+}
+
 interface ArrayValueProps {
   value: unknown[];
   prevValue: unknown;
@@ -178,6 +277,8 @@ interface ValueProps {
 
 export function Value({ value, changed, prevValue }: ValueProps) {
   if (isFunctionMarker(value)) return <FunctionCard value={value} changed={changed} />;
+  if (isMapMarker(value)) return <MapCard value={value} prevValue={prevValue} changed={changed} />;
+  if (isSetMarker(value)) return <SetCard value={value} prevValue={prevValue} changed={changed} />;
   if (Array.isArray(value)) return <ArrayValue value={value} prevValue={prevValue} changed={changed} />;
   if (typeof value === "boolean") return <BooleanValue value={value} changed={changed} />;
   if (typeof value === "object" && value !== null) return <ObjectValue value={value} changed={changed} />;
