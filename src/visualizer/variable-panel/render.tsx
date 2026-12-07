@@ -57,6 +57,8 @@ interface GridCellProps {
 
 function GridCell({ cellValue, prevCell }: GridCellProps) {
   const changed = didChange(prevCell, cellValue);
+  if (isMapMarker(cellValue) || isSetMarker(cellValue))
+    return <Value value={cellValue} changed={changed} prevValue={prevCell} />;
   return (
     <span className={changed ? styles.cellChanged : styles.cell}>
       {String(cellValue)}
